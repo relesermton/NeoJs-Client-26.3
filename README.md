@@ -33,12 +33,18 @@ Fresh 26.3 base, rebranded as NeoJs Client with a custom image.
 - **Credits** — a `NeoJs Client` section was added at the top of the scrolling credits,
   crediting `Relesermton` and `Siento` for the client.
 - **Mods list** — press **F7** to see what's installed.
-- **Custom splashes** — the yellow title-screen lines include your five additions:
-  "Smooth On Inside", "Coded In Pure 100% html", "Good In inside Good In outside",
-  "Minecraft minecraft Minecraft", and "Why Bsod Is in Windows where the chrome book one".
-- **Resource packs** — three optional packs (in `resourcepacks/`, or flat in the
+- **Custom splashes** — the yellow title-screen lines include the five required
+  additions plus extra NeoJs splashes: "Smooth On Inside", "Coded In Pure 100% html",
+  "Good In inside Good In outside", "Minecraft minecraft Minecraft", and
+  "Why Bsod Is in Windows where the chrome book one".
+- **Shaders** — **Baked Potato Shaders 2.0** is included and auto-selected on first
+  launch. `Baked Potato Shaders 2.0.zip` is packaged from `BakedPotatoFinal.zip`; your
+  existing shader-pack selection is not overridden. Manage it in-game under
+  Options → Video Settings → Quality → Shader Packs.
+- **Resource packs** — six optional NeoJs packs (in `resourcepacks/`, or flat in the
   `github-pages/` upload folder): `NeoJs Branding.zip`,
-  `NeoJs Menu Background.zip`, and `NeoJs Settings Text.zip`. Enable them in-game under
+  `NeoJs Menu Background.zip`, `NeoJs Settings Text.zip`, `NeoJs Extra Splashes.zip`,
+  `NeoJs Credits Plus.zip`, and `NeoJs Tooltip Pack.zip`. Enable them in-game under
   Options → Resource Packs.
 - The in-game menu buttons keep their **original vanilla labels** (Singleplayer,
   Multiplayer, Options..., Quit Game). The extra on-screen MODS button was removed —
@@ -54,9 +60,10 @@ background. It is not needed to run the client.
 Use the flat `github-pages/` folder — upload its **contents** to the repo root, not the
 folder itself. That build splits the old 76 MB single file into:
 
-- `index.html` — about 2.4 MB (page code + boot art + Brotli decoder)
+- `index.html` — about 12.6 MB (page code + boot art + Brotli decoder + inline worker asset payload)
 - `classes.wasm.br`, `mesh.wasm.br`, `server.wasm.br` — compressed runtime
 - `assets.epk` — game assets
+- `Baked Potato Shaders 2.0.zip` — shader pack, also embedded for first-launch seeding
 - `sounds.epk.part1`, `sounds.epk.part2` — sound data, split into two parts because
   GitHub's web uploader rejects individual files over 25 MB; the loader rejoins them
 
