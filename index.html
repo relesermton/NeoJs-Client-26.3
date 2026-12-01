@@ -1531,5 +1531,167 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     setInterval(checkIdle, CHECK_MS);
 })();
 </script>
+<script>
+/* NeoJs: ask after five deaths; hide in hardcore worlds. */
+(function () {
+    var DEATHS_REQUIRED = typeof window.__neojsDeathsBeforeCreativePrompt === 'number' ? window.__neojsDeathsBeforeCreativePrompt : 5;
+    var STORAGE_KEY = 'neojs.deathCount';
+    var PROMPTED_KEY = 'neojs.creativePromptShown';
+    var deathCount = 0;
+    var inDeathScreen = false;
+    var popupShown = false;
+    var singleplayerActive = false;
+
+    try { deathCount = parseInt(sessionStorage.getItem(STORAGE_KEY) || '0', 10) || 0; } catch (e) {}
+    try { popupShown = sessionStorage.getItem(PROMPTED_KEY) === '1'; } catch (e) {}
+
+    function scanSingleplayer() {
+        try {
+            var log = window.__log || [];
+            var n = log.length;
+            for (var i = Math.max(0, n - 100); i < n; i++) {
+                var s = String(log[i] || '');
+                if (s.indexOf('Stopping singleplayer server as player logged out') >= 0) { singleplayerActive = false; continue; }
+                if (s.indexOf('EaglerIntegratedServerWorker26') >= 0 || s.indexOf('Server thread') >= 0 || s.indexOf('Creating pipeline for dimension') >= 0) singleplayerActive = true;
+            }
+        } catch (e) {}
+    }
+
+    function isHardcore() {
+        if (window.__neojsHardcore === true) return true;
+        try {
+            var journal = window.__eaglerCrashJournal && window.__eaglerCrashJournal.snapshot ? window.__eaglerCrashJournal.snapshot() : null;
+            var text = JSON.stringify(journal || {}).toLowerCase();
+            if (text.indexOf('hardcore=true') >= 0 || text.indexOf('hardcore":true') >= 0) return true;
+        } catch (e) {}
+        try {
+            var log = (window.__log || []).join('\n').toLowerCase();
+            if (log.indexOf('hardcore=true') >= 0 || log.indexOf('hardcore":true') >= 0 || log.indexOf('game mode: hardcore') >= 0 || log.indexOf('hardcore mode') >= 0 || log.indexOf('deathscreen.title.hardcore') >= 0) return true;
+        } catch (e) {}
+        return false;
+    }
+
+    function saveDeathCount() { try { sessionStorage.setItem(STORAGE_KEY, String(deathCount)); } catch (e) {} }
+    function markPopupShown() { popupShown = true; try { sessionStorage.setItem(PROMPTED_KEY, '1'); } catch (e) {} }
+
+    function removePopup() { var el = document.getElementById('neojs-creative-popup'); if (el) el.remove(); }
+
+    function sendChatCommand(cmd) {
+        function fire(target, type, key, extra) {
+            try { target.dispatchEvent(new KeyboardEvent(type, Object.assign({ key: key, bubbles: true, cancelable: true }, extra || {}))); } catch (e) {}
+        }
+        function codeFor(key) { if (key === 'Enter') return 'Enter'; if (key === 'Escape') return 'Escape'; if (key === 'Backspace') return 'Backspace'; return 'Key' + key.toUpperCase(); }
+        var tKey = 't';
+        fire(window, 'keydown', tKey, { code: 'KeyT', keyCode: 84, which: 84 });
+        fire(document, 'keydown', tKey, { code: 'KeyT', keyCode: 84, which: 84 });
+        fire(window, 'keyup', tKey, { code: 'KeyT', keyCode: 84, which: 84 });
+        setTimeout(function () {
+            var input = document.querySelector('[data-eagler-text-input="true"]') || document.querySelector('input[type="text"]');
+            if (input) {
+                try { input.focus(); input.value = cmd; input.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+                for (var i = 0; i < cmd.length; i++) {
+                    var ch = cmd.charAt(i);
+                    fire(input, 'keydown', ch, { code: codeFor(ch), keyCode: ch.charCodeAt(0), which: ch.charCodeAt(0) });
+                    fire(input, 'keypress', ch, { code: codeFor(ch), keyCode: ch.charCodeAt(0), which: ch.charCodeAt(0) });
+                    fire(input, 'keyup', ch, { code: codeFor(ch), keyCode: ch.charCodeAt(0), which: ch.charCodeAt(0) });
+                }
+                fire(input, 'keydown', 'Enter', { code: 'Enter', keyCode: 13, which: 13 });
+                fire(input, 'keyup', 'Enter', { code: 'Enter', keyCode: 13, which: 13 });
+            } else {
+                for (var j = 0; j < cmd.length; j++) {
+                    var c = cmd.charAt(j);
+                    fire(window, 'keydown', c, { code: codeFor(c), keyCode: c.charCodeAt(0), which: c.charCodeAt(0) });
+                    fire(window, 'keyup', c, { code: codeFor(c), keyCode: c.charCodeAt(0), which: c.charCodeAt(0) });
+                }
+                fire(window, 'keydown', 'Enter', { code: 'Enter', keyCode: 13, which: 13 });
+                fire(window, 'keyup', 'Enter', { code: 'Enter', keyCode: 13, which: 13 });
+            }
+        }, 120);
+    }
+
+    function showPopup() {
+        if (popupShown || isHardcore()) return;
+        markPopupShown();
+        removePopup();
+        var wrap = document.createElement('div');
+        wrap.id = 'neojs-creative-popup';
+        wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;';
+        var box = document.createElement('div');
+        box.style.cssText = 'max-width:420px;margin:16px;padding:16px;border-radius:14px;background:#111;color:#fff;font:600 15px system-ui,sans-serif;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4);';
+        box.innerHTML = '<div style="font-size:17px;margin-bottom:10px;">Would you want to changed to CREATIVE?</div><div style="opacity:.85;margin-bottom:12px;font-weight:500;">You have died 5 times.</div>';
+        var yes = document.createElement('button');
+        yes.textContent = 'Yes, change to Creative';
+        yes.style.cssText = 'padding:8px 12px;margin:4px;border-radius:999px;border:0;background:#4ade80;color:#062;cursor:pointer;font-weight:700;';
+        var no = document.createElement('button');
+        no.textContent = 'No';
+        no.style.cssText = 'padding:8px 12px;margin:4px;border-radius:999px;border:1px solid #555;background:#222;color:#fff;cursor:pointer;';
+        yes.addEventListener('click', function () { removePopup(); sendChatCommand('/gamemode creative'); });
+        no.addEventListener('click', removePopup);
+        box.appendChild(yes); box.appendChild(no); wrap.appendChild(box); document.body.appendChild(wrap);
+    }
+
+    function registerDeath() {
+        scanSingleplayer();
+        if (!singleplayerActive) return;
+        if (isHardcore()) return;
+        deathCount++;
+        saveDeathCount();
+        if (deathCount >= DEATHS_REQUIRED && !popupShown) showPopup();
+    }
+
+    function screenName(e) {
+        var parts = [e && e.type, e && e.detail, e && e.data, e && e.target && e.target.textContent];
+        try { parts.push(JSON.stringify(e && e.detail || '')); } catch (x) {}
+        try { parts.push(JSON.stringify(e && e.data || '')); } catch (x) {}
+        return parts.join(' ').toLowerCase();
+    }
+
+    function onScreenOpen(e) {
+        scanSingleplayer();
+        var name = screenName(e);
+        if (name.indexOf('deathscreen.title') >= 0 || name.indexOf('deathscreen') >= 0 || name.indexOf('you died') >= 0 || name.indexOf('game over') >= 0) {
+            if (!inDeathScreen) { inDeathScreen = true; registerDeath(); }
+        } else { inDeathScreen = false; }
+    }
+
+    window.addEventListener('screen_open', onScreenOpen, true);
+    window.addEventListener('screenOpen', onScreenOpen, true);
+    window.addEventListener('neojs-death', function () { registerDeath(); }, true);
+    window.addEventListener('screen_close', function () { inDeathScreen = false; }, true);
+    document.addEventListener('screen_open', onScreenOpen, true);
+    document.addEventListener('screenOpen', onScreenOpen, true);
+
+    try {
+        var originalDispatch = EventTarget.prototype.dispatchEvent;
+        EventTarget.prototype.dispatchEvent = function (event) {
+            try { if (event && event.type === 'screen_open') onScreenOpen(event); } catch (e) {}
+            return originalDispatch.call(this, event);
+        };
+    } catch (e) {}
+
+    // Fallback: scan logs once a second for death-screen/death messages.
+    var lastLogLen = 0;
+    var DEATH_PATTERNS = /deathscreen\.title|you died!|game over!|death\.attack\.|died because|was killed|killed you/i;
+    setInterval(function () {
+        scanSingleplayer();
+        try {
+            var log = window.__log || [];
+            if (log.length < lastLogLen) lastLogLen = 0;
+            for (var i = lastLogLen; i < log.length; i++) {
+                var s = String(log[i] || '');
+                if (s.toLowerCase().indexOf('deathscreen.title') >= 0 || DEATH_PATTERNS.test(s)) {
+                    if (!inDeathScreen) { inDeathScreen = true; registerDeath(); }
+                    return;
+                }
+            }
+            lastLogLen = log.length;
+        } catch (e) {}
+    }, 1000);
+
+    // Public helper for custom NeoJs hooks.
+    window.__neojsDeath = registerDeath;
+    window.__neojsCreativePopup = showPopup;
+})();
+</script>
 </body>
 </html>

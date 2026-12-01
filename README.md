@@ -28,6 +28,13 @@ Fresh 26.3 base, rebranded as NeoJs Client with a custom image.
 
 ### NeoJs Client add-ons
 
+
+### Five deaths in singleplayer
+
+After **5 deaths** in singleplayer, a popup asks whether to change to **CREATIVE**.
+Accepting sends `/gamemode creative`. The popup is **hidden in hardcore worlds**.
+`window.__neojsDeathsBeforeCreativePrompt` can change the threshold.
+
 ### Singleplayer idle disconnect
 
 In singleplayer, no movement/running/input for **60 seconds** shows an idle warning.
