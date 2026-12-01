@@ -46,6 +46,9 @@ Fresh 26.3 base, rebranded as NeoJs Client with a custom image.
   `NeoJs Menu Background.zip`, `NeoJs Settings Text.zip`, `NeoJs Extra Splashes.zip`,
   `NeoJs Credits Plus.zip`, and `NeoJs Tooltip Pack.zip`. Enable them in-game under
   Options → Resource Packs.
+- **Singleplayer host disconnect** — the integrated server already stops and disconnects
+  remaining players when the host logs out; the disconnect message reads:
+  "Host disconnected. All players disconnected because no rules are in the server."
 - The in-game menu buttons keep their **original vanilla labels** (Singleplayer,
   Multiplayer, Options..., Quit Game). The extra on-screen MODS button was removed —
   the mod list is opened with F7 instead.
