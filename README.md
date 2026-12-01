@@ -28,6 +28,14 @@ Fresh 26.3 base, rebranded as NeoJs Client with a custom image.
 
 ### NeoJs Client add-ons
 
+### Singleplayer idle disconnect
+
+In singleplayer, no movement/running/input for **60 seconds** shows an idle warning.
+If the client receives no action for **12 minutes**, it disconnects/reloads to stop a
+responding-less session. `window.__neojsIdleWarnSeconds` and
+`window.__neojsIdleDisconnectSeconds` can override the timings.
+
+
 - **Custom FPS counter** — a small color-coded pill in the top-left (green/yellow/red).
   Toggle it with **F6**; your choice is remembered between launches.
 - **Credits** — a `NeoJs Client` section was added at the top of the scrolling credits,

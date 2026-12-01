@@ -1439,5 +1439,97 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
 		}, true);
 	})();
 	</script>
+<script>
+/* NeoJs: singleplayer idle disconnect. No-action timeout; no server rule changes. */
+(function () {
+    var WARN_SECONDS = typeof window.__neojsIdleWarnSeconds === 'number' ? window.__neojsIdleWarnSeconds : 60;
+    var DISCONNECT_SECONDS = typeof window.__neojsIdleDisconnectSeconds === 'number' ? window.__neojsIdleDisconnectSeconds : 12 * 60;
+    var CHECK_MS = 1000;
+    var lastActivity = Date.now();
+    var lastWarnAt = 0;
+    var disconnecting = false;
+    var warned = false;
+    var singleplayerActive = false;
+
+    var MESSAGE = 'Player not moving or active. Client stopped responding. Disconnected.';
+    var WARNING = 'Idle: you will be disconnected because the client is not receiving input.';
+
+    function now() { return Date.now(); }
+    function resetIdle() {
+        lastActivity = now();
+        warned = false;
+        hideWarning();
+    }
+
+    function hideWarning() {
+        var el = document.getElementById('neojs-idle-warning');
+        if (el) el.style.display = 'none';
+    }
+
+    function showWarning(text) {
+        var el = document.getElementById('neojs-idle-warning');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'neojs-idle-warning';
+            el.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:2147483646;padding:8px 12px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font:600 13px system-ui,sans-serif;pointer-events:none;';
+            document.body.appendChild(el);
+        }
+        el.textContent = text;
+        el.style.display = 'block';
+    }
+
+    function scanSingleplayer() {
+        try {
+            var log = window.__log || [];
+            var n = log.length;
+            for (var i = Math.max(0, n - 80); i < n; i++) {
+                var s = String(log[i] || '');
+                if (s.indexOf('Stopping singleplayer server as player logged out') >= 0) { singleplayerActive = false; continue; }
+                if (s.indexOf('EaglerIntegratedServerWorker26') >= 0 || s.indexOf('Server thread') >= 0 || s.indexOf('Creating pipeline for dimension') >= 0) singleplayerActive = true;
+            }
+        } catch (e) {}
+    }
+
+    function disconnectIdle() {
+        if (disconnecting) return;
+        disconnecting = true;
+        try { sessionStorage.setItem('neojs.idleDisconnectMessage', MESSAGE); } catch (e) {}
+        try { window.onbeforeunload = null; } catch (e) {}
+        showWarning(MESSAGE);
+        try { window.location.reload(); } catch (e) { window.location.href = window.location.href; }
+    }
+
+    function checkIdle() {
+        scanSingleplayer();
+        if (!singleplayerActive || disconnecting) return;
+        var idle = (now() - lastActivity) / 1000;
+        if (idle >= DISCONNECT_SECONDS) { disconnectIdle(); return; }
+        if (idle >= WARN_SECONDS) {
+            if (!warned || now() - lastWarnAt > 5000) { showWarning(WARNING + ' ' + Math.max(0, Math.ceil(DISCONNECT_SECONDS - idle)) + 's'); lastWarnAt = now(); warned = true; }
+        } else hideWarning();
+    }
+
+    ['pointermove','pointerdown','pointerup','mousedown','mouseup','mousemove','wheel','keydown','keyup','touchstart','touchmove','touchend','input','click','scroll'].forEach(function (type) {
+        window.addEventListener(type, resetIdle, true);
+    });
+    window.addEventListener('keydown', function (e) { if (e.repeat) resetIdle(); }, true);
+
+    try {
+        var pending = sessionStorage.getItem('neojs.idleDisconnectMessage');
+        if (pending) {
+            sessionStorage.removeItem('neojs.idleDisconnectMessage');
+            window.addEventListener('DOMContentLoaded', function () {
+                var el = document.createElement('div');
+                el.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483647;max-width:80vw;padding:14px 18px;border-radius:12px;background:rgba(0,0,0,.82);color:#fff;font:600 15px system-ui,sans-serif;text-align:center;';
+                el.textContent = pending;
+                document.body.appendChild(el);
+                setTimeout(function(){ try { el.remove(); } catch(e){} }, 6000);
+            });
+        }
+    } catch (e) {}
+
+    setInterval(checkIdle, CHECK_MS);
+})();
+</script>
 </body>
 </html>
