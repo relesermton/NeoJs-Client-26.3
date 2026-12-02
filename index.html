@@ -1312,6 +1312,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
 				const t0 = Date.now();
 				let eagtekGone = false;
 				(function poll() {
+					if (window.__neojsStopEagtekDecoder) { return; }
 					const crashed = document.querySelector("._eaglercraftX_crash_element");
 					if (crashed !== null || Date.now() - t0 > 300000) {
 						if (load && load.parentNode) { load.parentNode.removeChild(load); }
@@ -1691,6 +1692,175 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     // Public helper for custom NeoJs hooks.
     window.__neojsDeath = registerDeath;
     window.__neojsCreativePopup = showPopup;
+})();
+</script>
+<script>
+/* NeoJs custom Window API. */
+(function () {
+    var w = window;
+    function emit(type, detail) {
+        try { w.dispatchEvent(new CustomEvent(type, { detail: detail })); } catch (e) {}
+        return detail;
+    }
+    if (!w.Window__EndBeatedGameNeoJsSpawnPanaroma) {
+        w.Window__EndBeatedGameNeoJsSpawnPanaroma = function () {
+            w.__neojsEndBeatedGame = true;
+            w.__neojsSpawnPanaroma = true;
+            return emit('Window__EndBeatedGameNeoJsSpawnPanaroma', { endBeatedGame: true, spawnPanaroma: true });
+        };
+    }
+    if (!w.Window_FloatXYZ) {
+        w.Window_FloatXYZ = function (x, y, z) {
+            var detail = { x: Number(x) || 0, y: Number(y) || 0, z: Number(z) || 0 };
+            w.Window_FloatXYZValue = detail;
+            return emit('Window_FloatXYZ', detail);
+        };
+    }
+    if (!w.Window___Float) {
+        w.Window___Float = function (value) {
+            var n = Number(value);
+            var v = isNaN(n) ? 0 : n;
+            w.Window___FloatValue = v;
+            return emit('Window___Float', v);
+        };
+    }
+    if (!w.Window_CrashOnGameLoad) {
+        w.Window_CrashOnGameLoad = function (crashOnGameLoad) {
+            var v = !!crashOnGameLoad;
+            w.__neojsCrashOnGameLoad = v;
+            try { if (w.eaglercraftXOpts) w.eaglercraftXOpts.crashOnUncaughtExceptions = v; } catch (e) {}
+            return v;
+        };
+    }
+    if (!w.Windows_EndFloat) {
+        w.Windows_EndFloat = function () {
+            return emit('Windows_EndFloat', {});
+        };
+    }
+})();
+</script>
+<script>
+/* NeoJs worker/decoder helpers exposed on Window and a shared NeoJs object. */
+(function () {
+    var w = window;
+    var BASE94_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~';
+
+    function base64ToBytes(input) {
+        var s = String(input == null ? '' : input).replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+        while (s.length % 4) s += '=';
+        var binary = atob(s);
+        var out = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i) & 255;
+        return out;
+    }
+
+    function bytesToBase64(bytes) {
+        var u8 = toBytes(bytes);
+        var binary = '';
+        var CHUNK = 0x8000;
+        for (var i = 0; i < u8.length; i += CHUNK) {
+            binary += String.fromCharCode.apply(null, u8.subarray(i, i + CHUNK));
+        }
+        return btoa(binary);
+    }
+
+    function toBytes(input) {
+        if (input == null) return new Uint8Array(0);
+        if (input instanceof Uint8Array) return input;
+        if (input instanceof ArrayBuffer) return new Uint8Array(input);
+        if (ArrayBuffer.isView(input)) return new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+        if (Array.isArray(input)) return Uint8Array.from(input.map(function (n) { return n & 255; }));
+        if (typeof input === 'string') {
+            var enc = new TextEncoder();
+            return enc.encode(input);
+        }
+        return new Uint8Array(0);
+    }
+
+    function base94ToBytes(input) {
+        var s = String(input == null ? '' : input).replace(/\s+/g, '');
+        if (!s.length) return new Uint8Array(0);
+        var n = 0n;
+        for (var i = 0; i < s.length; i++) {
+            var digit = BASE94_ALPHABET.indexOf(s.charAt(i));
+            if (digit < 0) throw new Error('Invalid Base94 character: ' + s.charAt(i));
+            n = n * 94n + BigInt(digit);
+        }
+        var bytes = [];
+        while (n > 0n) { bytes.push(Number(n & 255n)); n = n >> 8n; }
+        bytes.reverse();
+        // Preserve leading zero bytes encoded as leading zero digits when using the 0 digit first.
+        var leading = 0;
+        while (leading < s.length && s.charAt(leading) === BASE94_ALPHABET.charAt(0)) leading++;
+        var out = new Uint8Array(leading + bytes.length);
+        out.set(bytes, leading);
+        return out;
+    }
+
+    function Decode_(base64) { return base64ToBytes(base64); }
+    function Decode(base94) { return base94ToBytes(base94); }
+    function Encode(input) { return bytesToBase64(input); }
+    function EndPoint(x, y, z) {
+        var p = { x: Number(x) || 0, y: Number(y) || 0, z: Number(z) || 0 };
+        w.EndPointValue = p;
+        return p;
+    }
+    function Worker_StopEagtekDecoder() {
+        w.__neojsStopEagtekDecoder = true;
+        w.__neojsEagtekGone = true;
+        try { if (w.__neojsEagtekDecoderWorker && w.__neojsEagtekDecoderWorker.terminate) w.__neojsEagtekDecoderWorker.terminate(); } catch (e) {}
+        try { w.dispatchEvent(new CustomEvent('Worker_StopEagtekDecoder', { detail: { stopped: true } })); } catch (e) {}
+        return true;
+    }
+
+    var api = {
+        Decode_: Decode_,
+        Decode: Decode,
+        Encode: Encode,
+        EndPoint: EndPoint,
+        Worker_StopEagtekDecoder: Worker_StopEagtekDecoder,
+        BASE94_ALPHABET: BASE94_ALPHABET
+    };
+
+    if (!w.Decode_) w.Decode_ = Decode_;
+    if (!w.Decode) w.Decode = Decode;
+    if (!w.Encode) w.Encode = Encode;
+    if (!w.EndPoint) w.EndPoint = EndPoint;
+    if (!w.Worker_StopEagtekDecoder) w.Worker_StopEagtekDecoder = Worker_StopEagtekDecoder;
+
+    w.NeoJs = Object.assign(w.NeoJs || {}, api);
+    w.NeoJsWindow = Object.assign(w.NeoJsWindow || {}, api);
+    w.NeoJsVariables = w.NeoJsVariables || {};
+    Object.assign(w.NeoJsVariables, api);
+
+    function hideFpsCounter() {
+        try { var fps = document.getElementById('neojs_fps'); if (fps) { fps.dataset.neojsPrevDisplay = fps.style.display || ''; fps.style.display = 'none'; } } catch (e) {}
+    }
+
+    function showBeatGamePanorama() {
+        try {
+            hideFpsCounter();
+            w.__neojsSpawnPanaroma = true;
+            var old = document.getElementById('neojs-panorama'); if (old) old.remove();
+            var bg = '';
+            try { var img = document.querySelector('#loading_screen img') || document.querySelector('img[alt="NeoJs Client"]') || document.querySelector('img'); if (img && img.src) bg = img.src; } catch (e) {}
+            var el = document.createElement('div');
+            el.id = 'neojs-panorama';
+            el.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#000 center/cover no-repeat;' + (bg ? 'background-image:url(' + JSON.stringify(bg) + ');' : '');
+            document.body.appendChild(el);
+        } catch (e) {}
+    }
+
+    w.Window__EndBeatedGameNeoJsSpawnPanaroma = function () {
+        w.__neojsEndBeatedGame = true;
+        w.__neojsSpawnPanaroma = true;
+        showBeatGamePanorama();
+        try { w.dispatchEvent(new CustomEvent('Window__EndBeatedGameNeoJsSpawnPanaroma', { detail: { endBeatedGame: true, spawnPanaroma: true, fpsHidden: true } })); } catch (e) {}
+        return true;
+    };
+    w.NeoJs.Window__EndBeatedGameNeoJsSpawnPanaroma = w.Window__EndBeatedGameNeoJsSpawnPanaroma;
+    w.NeoJsWindow.Window__EndBeatedGameNeoJsSpawnPanaroma = w.Window__EndBeatedGameNeoJsSpawnPanaroma;
+    w.NeoJsVariables.Window__EndBeatedGameNeoJsSpawnPanaroma = w.Window__EndBeatedGameNeoJsSpawnPanaroma;
 })();
 </script>
 </body>
