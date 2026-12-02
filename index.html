@@ -1869,5 +1869,45 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     w.NeoJsVariables.Window__EndBeatedGameNeoJsSpawnPanaroma = w.Window__EndBeatedGameNeoJsSpawnPanaroma;
 })();
 </script>
+<script>
+/* NeoJs 19 safe extra features. */
+(function () {
+    var w = window;
+    function fpsEl() { return document.getElementById('neojs_fps'); }
+    function modsEl() { return document.getElementById('neojs_mods'); }
+    function setFps(on) { var e=fpsEl(); if(e){e.style.display=on?'flex':'none'; try{localStorage.setItem('neojs.fps',on?'1':'0');}catch(x){}} return !!on; }
+    function setMods(on) { var e=modsEl(); if(e){e.style.display=on?'block':'none';} return !!on; }
+    function fullscreen(on) { try { if(on===undefined){ if(document.fullscreenElement){document.exitFullscreen();} else {document.documentElement.requestFullscreen();} } else if(on){document.documentElement.requestFullscreen();} else if(document.fullscreenElement){document.exitFullscreen();} } catch(e) {} return true; }
+    function sendCommand(cmd) { try { if (w.__neojsSendCommand) return w.__neojsSendCommand(cmd); } catch(e) {} w.dispatchEvent(new CustomEvent('neojs-command',{detail:{command:cmd}})); return false; }
+    var api = {
+        1: 'toggleFPS', 2: 'setFPS', 3: 'getFPS', 4: 'toggleMods', 5: 'showMods', 6: 'hideMods',
+        7: 'fullscreen', 8: 'reload', 9: 'showPanorama', 10: 'hidePanorama', 11: 'togglePanorama',
+        12: 'hideFPS', 13: 'showFPS', 14: 'resetDeathCount', 15: 'setHardcore',
+        16: 'setIdleWarnSeconds', 17: 'setIdleDisconnectSeconds', 18: 'sendCommand', 19: 'stopEagtekDecoder',
+        toggleFPS: function(){ var e=fpsEl(); return setFps(!e || e.style.display==='none'); },
+        setFPS: setFps,
+        getFPS: function(){ var n=fpsEl()&&fpsEl().querySelector('.neojs-num'); return n?Number(n.textContent)||0:0; },
+        toggleMods: function(){ var e=modsEl(); return setMods(!e || e.style.display!=='block'); },
+        showMods: function(){ return setMods(true); },
+        hideMods: function(){ return setMods(false); },
+        fullscreen: fullscreen,
+        reload: function(){ w.location.reload(); return true; },
+        showPanorama: function(){ try { if(w.Window__EndBeatedGameNeoJsSpawnPanaroma) return w.Window__EndBeatedGameNeoJsSpawnPanaroma(); } catch(e) {} return false; },
+        hidePanorama: function(){ var e=document.getElementById('neojs-panorama'); if(e)e.remove(); return true; },
+        togglePanorama: function(){ return document.getElementById('neojs-panorama') ? api.hidePanorama() : api.showPanorama(); },
+        hideFPS: function(){ return setFps(false); },
+        showFPS: function(){ return setFps(true); },
+        resetDeathCount: function(){ try{sessionStorage.setItem('neojs.deathCount','0');sessionStorage.setItem('neojs.creativePromptShown','0');}catch(e){} return true; },
+        setHardcore: function(v){ w.__neojsHardcore=!!v; return !!v; },
+        setIdleWarnSeconds: function(v){ w.__neojsIdleWarnSeconds=Number(v)||0; return w.__neojsIdleWarnSeconds; },
+        setIdleDisconnectSeconds: function(v){ w.__neojsIdleDisconnectSeconds=Number(v)||0; return w.__neojsIdleDisconnectSeconds; },
+        sendCommand: sendCommand,
+        stopEagtekDecoder: function(){ try { if(w.Worker_StopEagtekDecoder) return w.Worker_StopEagtekDecoder(); } catch(e) {} return false; },
+        features: ['toggleFPS','setFPS','getFPS','toggleMods','showMods','hideMods','fullscreen','reload','showPanorama','hidePanorama','togglePanorama','hideFPS','showFPS','resetDeathCount','setHardcore','setIdleWarnSeconds','setIdleDisconnectSeconds','sendCommand','stopEagtekDecoder']
+    };
+    w.NeoJs19 = api;
+    w.NeoJs19Features = api.features.slice();
+})();
+</script>
 </body>
 </html>
