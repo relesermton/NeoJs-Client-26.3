@@ -1827,6 +1827,12 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     if (!w.Encode) w.Encode = Encode;
     if (!w.EndPoint) w.EndPoint = EndPoint;
     if (!w.Worker_StopEagtekDecoder) w.Worker_StopEagtekDecoder = Worker_StopEagtekDecoder;
+    // Exact requested names (browser properties may contain parentheses).
+    w['Decode_(Base64)'] = Decode_;
+    w['Decode(Base94)'] = Decode;
+    w['Encode(Base64)'] = Encode;
+    w['EndPoint(X,Y,Z)'] = EndPoint;
+    w['Worker_StopEagtekDecoder'] = Worker_StopEagtekDecoder;
 
     w.NeoJs = Object.assign(w.NeoJs || {}, api);
     w.NeoJsWindow = Object.assign(w.NeoJsWindow || {}, api);
